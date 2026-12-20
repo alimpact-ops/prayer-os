@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Bell, BellOff, CheckCircle2, ChevronLeft, ChevronRight,
-  Clock, Compass, MapPin, Moon, RefreshCw, Settings, Share2, Sun, Sunrise, Sunset, CloudSun, Check,
+  Clock, Compass, MapPin, Moon, RefreshCw, Settings, Share2, Sun, Sunrise, Sunset, CloudSun,
 } from 'lucide-react';
 import { fetchScheduleForDate, fetchWeatherForCoords } from './core/api';
 import { playReminderSound, stopAdzan } from './core/audio';
@@ -362,87 +362,66 @@ export function App() {
                 </div>
               </div>
 
-              <div className="space-y-1">
-                {items.map((p, idx) => {
+              <div className="space-y-2.5">
+                {items.map((p) => {
                   const data = adjustedMap[p.key];
                   const isNext = isToday && p.key === nextKey;
                   const isPast = isToday && Number.isFinite(data.min) && data.min * 60 <= nowSec;
                   const reminded = !!settings.reminders[p.key];
-                  const isLast = idx === items.length - 1;
                   return (
-                    <div key={p.key} className="flex items-stretch gap-3">
-                      {/* Timeline Rail */}
-                      <div className="w-4 flex flex-col items-center shrink-0">
-                        <span
-                          className={`mt-5 rounded-full z-10 transition-all flex items-center justify-center ${
+                    <div
+                      key={p.key}
+                      className={`flex items-center justify-between px-4 py-3.5 rounded-2xl transition-all ${
+                        isNext
+                          ? 'border-2 border-navy-900 dark:border-white bg-navy-900/[0.03] dark:bg-white/[0.08] shadow-md'
+                          : isPast
+                          ? 'border border-navy-900/25 dark:border-white/25 bg-slate-50/50 dark:bg-white/[0.02] opacity-60'
+                          : 'border border-navy-900/70 dark:border-white/70 bg-white dark:bg-white/[0.03] hover:border-navy-900 dark:hover:border-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                             isNext
-                              ? 'w-3.5 h-3.5 bg-peach-500 dark:bg-peach-400 ring-4 ring-peach-400/30'
-                              : isPast
-                              ? 'w-3 h-3 bg-emerald-500/80 dark:bg-emerald-400/70'
-                              : 'w-2.5 h-2.5 bg-slate-300 dark:bg-white/25'
+                              ? 'bg-navy-900/10 dark:bg-white/15'
+                              : 'bg-slate-100 dark:bg-white/[0.07]'
                           }`}
                         >
-                          {isPast && <Check className="w-2 h-2 text-white" strokeWidth={3.5} />}
-                        </span>
-                        {!isLast && (
-                          <span className="w-[1.5px] flex-1 bg-slate-200 dark:bg-white/10 mt-1 -mb-1" />
-                        )}
-                      </div>
-
-                      {/* Kartu Waktu Shalat */}
-                      <div
-                        className={`flex-1 flex items-center justify-between px-4 py-3 mb-2 rounded-2xl border transition-all ${
-                          isNext
-                            ? 'border-2 border-navy-900 dark:border-peach-400 bg-gradient-to-r from-peach-400/15 via-white to-white dark:from-peach-400/15 dark:via-white/[0.06] dark:to-white/[0.03] shadow-lg shadow-peach-400/10'
-                            : isPast
-                            ? 'border-slate-100 dark:border-white/5 bg-slate-50/70 dark:bg-white/[0.02] opacity-60'
-                            : 'border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/[0.04] shadow-sm hover:border-peach-400/40'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                              isNext
-                                ? 'bg-peach-400/25 dark:bg-peach-400/20'
-                                : 'bg-slate-100 dark:bg-white/[0.07]'
-                            }`}
-                          >
-                            {getPrayerIcon(p.key, isNext)}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className={`text-sm ${isNext ? 'font-extrabold' : 'font-semibold'}`}>
-                                {p.label}
+                          {getPrayerIcon(p.key, isNext)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className={`text-sm ${isNext ? 'font-extrabold' : 'font-semibold'}`}>
+                              {p.label}
+                            </span>
+                            {isNext && (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-navy-900 dark:bg-white text-white dark:text-navy-950">
+                                Berikutnya
                               </span>
-                              {isNext && (
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-navy-900 dark:bg-peach-400 text-white dark:text-navy-950">
-                                  Berikutnya
-                                </span>
-                              )}
-                            </div>
-                            <div className={`text-xs font-mono mt-0.5 ${isNext ? 'text-peach-500 dark:text-peach-400 font-bold' : 'opacity-65'}`}>
-                              {data.str} {isNext ? `• -${countdown}` : ''}
-                            </div>
+                            )}
+                          </div>
+                          <div className={`text-xs font-mono mt-0.5 ${isNext ? 'text-peach-500 dark:text-peach-400 font-bold' : 'opacity-70'}`}>
+                            {data.str} {isNext ? `• -${countdown}` : ''}
                           </div>
                         </div>
-
-                        <button
-                          onClick={() =>
-                            setSettings((s) => ({
-                              ...s,
-                              reminders: { ...s.reminders, [p.key]: !s.reminders[p.key] },
-                            }))
-                          }
-                          title={reminded ? `Matikan pengingat ${p.label}` : `Aktifkan pengingat ${p.label}`}
-                          className={`p-2.5 rounded-xl cursor-pointer transition-colors ${
-                            reminded
-                              ? 'bg-navy-900/5 dark:bg-peach-400/15 text-navy-900 dark:text-peach-400'
-                              : 'opacity-35 hover:opacity-70'
-                          }`}
-                        >
-                          {reminded ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
-                        </button>
                       </div>
+
+                      <button
+                        onClick={() =>
+                          setSettings((s) => ({
+                            ...s,
+                            reminders: { ...s.reminders, [p.key]: !s.reminders[p.key] },
+                          }))
+                        }
+                        title={reminded ? `Matikan pengingat ${p.label}` : `Aktifkan pengingat ${p.label}`}
+                        className={`p-2.5 rounded-xl cursor-pointer transition-colors ${
+                          reminded
+                            ? 'bg-navy-900/5 dark:bg-white/15 text-navy-900 dark:text-peach-400'
+                            : 'opacity-35 hover:opacity-70'
+                        }`}
+                      >
+                        {reminded ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+                      </button>
                     </div>
                   );
                 })}
