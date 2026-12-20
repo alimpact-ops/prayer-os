@@ -15,7 +15,7 @@ export function getGreetingByPhase(hour: number, min: number): string {
 }
 
 export const PRAYER_ALERT_COPY: Record<PrayerKey, string> = {
-  imsak: 'Imsak nih a, buru minum sebelum kelewat!',
+  imsak: 'Imsak nih a, sanaaayyy masih ada 10 menit lagi!',
   subuh: 'Bangun a, Subuh dulu biar harinya pandut!',
   terbit: 'Matahari udah muncul, bentar lagi waktu Dhuha nih.',
   dhuha: 'Dhuha dulu yuk, biar adem & makin berkah!',
