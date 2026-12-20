@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState} from 'react';
 import {
   Bell, BellOff, CheckCircle2, ChevronLeft, ChevronRight,
   Clock, Compass, MapPin, Moon, RefreshCw, Settings, Share2, Sun, Sunrise, Sunset, CloudSun,
@@ -71,8 +71,7 @@ export function App() {
   const [lockPreview, setLockPreview] = useState(false);
   const [lockDismissedKey, setLockDismissedKey] = useState('');
   const [wakeTick, setWakeTick] = useState(0);
-
-  // Re-evaluasi jendela 5 menit saat layar HP bangun / aplikasi kembali aktif
+// Re-evaluasi jendela 5 menit saat layar HP bangun / aplikasi kembali aktif
   useEffect(() => {
     const syncOnWake = () => {
       if (document.visibilityState === 'visible') {
