@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Bell, BellOff, CheckCircle2, ChevronLeft, ChevronRight,
-  Clock, Compass, Moon, RefreshCw, Settings, Share2, Sun, Sunrise, Sunset, CloudSun,
+  Clock, Compass, MapPin, Moon, RefreshCw, Settings, Share2, Sun, Sunrise, Sunset, CloudSun,
 } from 'lucide-react';
 import { fetchScheduleForDate, fetchWeatherForCoords, reverseGeocodeCity, searchCitiesApi } from './core/api';
 import { playReminderSound, stopAdzan } from './core/audio';
@@ -304,6 +304,22 @@ export function App() {
               maghribTime={adjustedMap.maghrib.str}
               isDark={isDark}
             />
+          {/* Pill Lokasi & Suhu sejajar 2 kolom di bawah jam */}
+          <div className="relative z-10 flex items-center justify-center gap-2 mt-3 mb-1">
+            <button
+              onClick={() => setCityOpen(true)}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1.5 rounded-full bg-white/60 dark:bg-white/10 backdrop-blur-sm cursor-pointer"
+            >
+              <MapPin className="w-3.5 h-3.5 text-peach-500 dark:text-peach-400" />
+              {settings.city.name}
+            </button>
+            {weather && weather.temp !== null && (
+              <span className="inline-flex items-center text-[11px] font-semibold px-3 py-1.5 rounded-full bg-white/60 dark:bg-white/10 backdrop-blur-sm">
+                {weather.temp}°C • {weather.label}
+              </span>
+            )}
+          </div>
+
           </div>
 
           {/* NAVIGASI TAB DESKTOP */}
