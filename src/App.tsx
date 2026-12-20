@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Bell, BellOff, CheckCircle2, ChevronLeft, ChevronRight,
-  Clock, Compass, MapPin, Moon, RefreshCw, Settings, Share2, Sun, Sunrise, Sunset, CloudSun,
+  Clock, Compass, Moon, RefreshCw, Settings, Share2, Sun, Sunrise, Sunset, CloudSun,
 } from 'lucide-react';
 import { fetchScheduleForDate, fetchWeatherForCoords, reverseGeocodeCity, searchCitiesApi } from './core/api';
 import { playReminderSound, stopAdzan } from './core/audio';
@@ -269,23 +269,9 @@ export function App() {
 
           <div className="relative z-10 flex items-start justify-between gap-2 mb-4">
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight">{APP_NAME}</h1>
-              <p className="text-xs opacity-80 mt-0.5">{getGreetingByPhase(hour, min)}</p>
-              <div className="flex flex-wrap items-center gap-2 mt-2">
-                <button
-                  onClick={() => setCityOpen(true)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-white/60 dark:bg-white/10 backdrop-blur-sm cursor-pointer"
-                >
-                  <MapPin className="w-3.5 h-3.5 text-peach-500 dark:text-peach-400" />
-                  {settings.city.name}
-                </button>
-                {weather && weather.temp !== null && (
-                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/60 dark:bg-white/10 backdrop-blur-sm">
-                    {weather.temp}°C • {weather.label}
-                  </span>
-                )}
+              <h1 className="font-display text-[32px] font-bold tracking-wide leading-none text-center">{APP_NAME}</h1>
+              <p className="text-center text-xs font-medium opacity-80 mt-2">{getGreetingByPhase(hour, min)}</p>
               </div>
-            </div>
 
             <div className="flex items-center gap-1.5">
               <button

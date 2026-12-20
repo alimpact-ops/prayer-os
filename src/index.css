@@ -29,3 +29,7 @@
   background: linear-gradient(180deg, rgba(255,255,255,0), rgba(148,163,184,0.85));
   border-radius: 9999px; animation: rain-fall 1.1s linear infinite;
 }
+
+.font-display {
+  font-family: "El Messiri", sans-serif;
+}
