@@ -1,122 +1,446 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
+import {
+  Bell, BellOff, CheckCircle2, ChevronLeft, ChevronRight,
+  Clock, Compass, MapPin, Moon, RefreshCw, Settings, Share2, Sun,
+} from 'lucide-react';
+import { fetchScheduleForDate, fetchWeatherForCoords } from './core/api';
+import { playChime } from './core/audio';
+import { ALL_PRAYERS, CORE_PRAYERS, DEFAULT_CITY } from './core/cities';
+import { APP_NAME, getGreetingByPhase, getShareMessage } from './core/copy';
+import { formatDateKey, getHijriString, hhmmToMin, isSameDay, minToHHMM, startOfDay } from './core/time';
+import { CityModal } from './components/CityModal';
+import { QiblaCompass } from './components/QiblaCompass';
+import { RadialDial } from './components/RadialDial';
+import { TrackerView } from './components/TrackerView';
+import type { AppSettings, PrayerKey, PrayerSchedule, TabName, TrackerData, WeatherInfo } from './types/prayer';
 
-function App() {
-  const [count, setCount] = useState(0)
+const SETTINGS_KEY = 'shalat_sih_settings_v1';
+const TRACKER_KEY = 'shalat_sih_tracker_v1';
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+const DEFAULT_SETTINGS: AppSettings = {
+  city: DEFAULT_CITY,
+  themeMode: 'auto',
+  showExtras: false,
+  soundEnabled: true,
+  offsetMinutes: 0,
+  reminders: { imsak: false, subuh: true, terbit: false, dhuha: false, dzuhur: true, ashar: true, maghrib: true, isya: true },
+};
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function loadSettings(): AppSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : DEFAULT_SETTINGS;
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
 }
 
-export default App
+function loadTracker(): TrackerData {
+  try {
+    return JSON.parse(localStorage.getItem(TRACKER_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+export function App() {
+  const [settings, setSettings] = useState<AppSettings>(loadSettings);
+  const [tracker, setTracker] = useState<TrackerData>(loadTracker);
+  const [tab, setTab] = useState<TabName>('jadwal');
+  const [viewDate, setViewDate] = useState<Date>(() => startOfDay(new Date()));
+  const [now, setNow] = useState<Date>(() => new Date());
+  const [schedule, setSchedule] = useState<PrayerSchedule | null>(null);
+  const [source, setSource] = useState('Memuat jadwal...');
+  const [weather, setWeather] = useState<WeatherInfo | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [cityOpen, setCityOpen] = useState(false);
+  const [shareLabel, setShareLabel] = useState('Bagikan ke Grup WA');
+
+  useEffect(() => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }, [settings]);
+
+  useEffect(() => {
+    localStorage.setItem(TRACKER_KEY, JSON.stringify(tracker));
+  }, [tracker]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const hour = now.getHours();
+  const min = now.getMinutes();
+  const nowMin = hour * 60 + min;
+  const isDark =
+    settings.themeMode === 'dark'
+      ? true
+      : settings.themeMode === 'light'
+      ? false
+      : hour >= 18 || hour < 5 || (hour === 5 && min < 30);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+  }, [isDark]);
+
+  const loadSchedule = async (force = false) => {
+    setLoading(true);
+    const res = await fetchScheduleForDate(settings.city, viewDate, force);
+    setSchedule(res.schedule);
+    setSource(res.source);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadSchedule(false);
+  }, [settings.city.id, viewDate.getTime()]);
+
+  useEffect(() => {
+    const lat = settings.city.lat ?? -6.5971;
+    const lon = settings.city.lon ?? 106.806;
+    fetchWeatherForCoords(lat, lon).then((w) => w && setWeather(w));
+  }, [settings.city.id]);
+
+  const isToday = isSameDay(viewDate, now);
+  const nowSec = hour * 3600 + min * 60 + now.getSeconds();
+  const items = settings.showExtras ? ALL_PRAYERS : CORE_PRAYERS;
+
+  const adjustedMap = ALL_PRAYERS.reduce((acc, p) => {
+    const base = schedule ? hhmmToMin(schedule[p.key]) : NaN;
+    const adj = Number.isFinite(base) ? base + settings.offsetMinutes : NaN;
+    acc[p.key] = { min: adj, str: Number.isFinite(adj) ? minToHHMM(adj) : '--:--' };
+    return acc;
+  }, {} as Record<PrayerKey, { min: number; str: string }>);
+
+  let nextKey: PrayerKey | null = null;
+  let nextLabel = isToday ? 'Hari selesai' : 'Pratinjau Jadwal';
+  let countdown = isToday ? 'Selesai' : formatDateKey(viewDate);
+
+  if (isToday && schedule) {
+    for (const p of items) {
+      const m = adjustedMap[p.key].min;
+      if (Number.isFinite(m) && m * 60 > nowSec) {
+        nextKey = p.key;
+        nextLabel = `Menuju ${p.label}`;
+        const diff = m * 60 - nowSec;
+        countdown = `${String(Math.floor(diff / 3600)).padStart(2, '0')}:${String(Math.floor((diff % 3600) / 60)).padStart(2, '0')}:${String(diff % 60).padStart(2, '0')}`;
+        break;
+      }
+    }
+  }
+
+  const mSubuh = adjustedMap.subuh.min;
+  const mIsya = adjustedMap.isya.min;
+  const progress =
+    isToday && Number.isFinite(mSubuh) && Number.isFinite(mIsya)
+      ? Math.max(0.03, Math.min(1, (nowMin - mSubuh) / Math.max(1, mIsya - mSubuh)))
+      : 0;
+
+  const isOvercast = weather && (weather.type === 'rain' || weather.type === 'storm' || weather.type === 'cloudy');
+  const skyClass =
+    settings.themeMode === 'auto' && nowMin >= 270 && nowMin < 360
+      ? 'sky-dawn text-white'
+      : settings.themeMode === 'auto' && nowMin >= 1035 && nowMin < 1105
+      ? 'sky-dusk text-white'
+      : isDark
+      ? `${isOvercast ? 'sky-overcast-night' : 'sky-night'} text-white`
+      : `${isOvercast ? 'sky-overcast-day' : 'sky-day'} text-navy-900`;
+
+  const handleToggleTracker = (dateKey: string, key: PrayerKey) => {
+    setTracker((prev) => ({
+      ...prev,
+      [dateKey]: { ...prev[dateKey], [key]: !prev[dateKey]?.[key] },
+    }));
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: APP_NAME, text: getShareMessage(), url });
+        return;
+      } catch {
+        // fallback clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${getShareMessage()} ${url}`);
+      setShareLabel('Link Disalin!');
+      setTimeout(() => setShareLabel('Bagikan ke Grup WA'), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-100 dark:bg-navy-950 text-navy-900 dark:text-white transition-colors">
+      <div className="max-w-5xl mx-auto min-h-screen md:py-8 md:px-6 flex flex-col md:flex-row md:gap-6">
+        {/* PANEL KIRI: HERO LANGIT & RADIAL DIAL */}
+        <aside className={`relative overflow-hidden md:w-[400px] md:rounded-3xl p-6 pb-8 md:shadow-2xl shrink-0 transition-colors ${skyClass}`}>
+          {weather && (weather.type === 'rain' || weather.type === 'storm') && (
+            <div className="absolute inset-0 pointer-events-none overflow-hidden">
+              {Array.from({ length: 16 }).map((_, i) => (
+                <span
+                  key={i}
+                  className="rain-drop"
+                  style={{ left: `${(i * 100) / 16}%`, animationDelay: `${(i * 0.14) % 1.1}s` }}
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="relative z-10 flex items-start justify-between gap-2 mb-4">
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight">{APP_NAME}</h1>
+              <p className="text-xs opacity-80 mt-0.5">{getGreetingByPhase(hour, min)}</p>
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                <button
+                  onClick={() => setCityOpen(true)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-white/60 dark:bg-white/10 backdrop-blur-sm cursor-pointer"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-peach-500 dark:text-peach-400" />
+                  {settings.city.name}
+                </button>
+                {weather && weather.temp !== null && (
+                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/60 dark:bg-white/10 backdrop-blur-sm">
+                    {weather.temp}°C • {weather.label}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() =>
+                  setSettings((s) => ({
+                    ...s,
+                    themeMode: s.themeMode === 'auto' ? 'light' : s.themeMode === 'light' ? 'dark' : 'auto',
+                  }))
+                }
+                title={`Tema: ${settings.themeMode}`}
+                className="p-2 rounded-full bg-white/60 dark:bg-white/10 cursor-pointer"
+              >
+                {isDark ? <Moon className="w-4 h-4 text-peach-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
+              </button>
+              <button
+                onClick={() => loadSchedule(true)}
+                className="p-2 rounded-full bg-white/60 dark:bg-white/10 cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          <div className="relative z-10 mt-6">
+            <RadialDial
+              progress={progress}
+              liveTime={`${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`}
+              nextLabel={nextLabel}
+              countdown={countdown}
+              subuhTime={adjustedMap.subuh.str}
+              maghribTime={adjustedMap.maghrib.str}
+              isDark={isDark}
+            />
+          </div>
+
+          {/* NAVIGASI TAB DESKTOP */}
+          <div className="hidden md:grid grid-cols-4 gap-1.5 mt-8 bg-white/50 dark:bg-white/10 p-1.5 rounded-2xl">
+            {(
+              [
+                ['jadwal', 'Jadwal', Clock],
+                ['kiblat', 'Kiblat', Compass],
+                ['tracker', 'Tracker', CheckCircle2],
+                ['pengaturan', 'Setelan', Settings],
+              ] as const
+            ).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                onClick={() => setTab(id)}
+                className={`flex flex-col items-center py-2 rounded-xl text-[11px] font-semibold cursor-pointer transition-colors ${
+                  tab === id ? 'bg-navy-900 dark:bg-peach-400 text-white dark:text-navy-950' : 'opacity-75 hover:opacity-100'
+                }`}
+              >
+                <Icon className="w-4 h-4 mb-0.5" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </aside>
+
+        {/* PANEL KANAN: KONTEN UTAMA */}
+        <main className="relative z-20 -mt-5 md:mt-0 flex-1 bg-white dark:bg-navy-900 rounded-t-[28px] md:rounded-3xl md:shadow-xl p-6 pb-24 md:pb-6 flex flex-col">
+          {tab === 'jadwal' && (
+            <div className="space-y-4">
+              <div className="text-center">
+                <button
+                  onClick={() => setViewDate(startOfDay(new Date()))}
+                  className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest border border-navy-900/40 dark:border-white/40 rounded-sm cursor-pointer mb-2"
+                >
+                  {isToday ? 'HARI INI' : 'KEMBALI KE HARI INI'}
+                </button>
+                <div className="flex items-center justify-between">
+                  <button
+                    onClick={() => setViewDate((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1))}
+                    className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <div>
+                    <div className="text-sm font-bold">
+                      {viewDate.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                    </div>
+                    <div className="text-xs text-peach-500 dark:text-peach-400 font-medium">{getHijriString(viewDate)}</div>
+                  </div>
+                  <button
+                    onClick={() => setViewDate((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1))}
+                    className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                {items.map((p) => {
+                  const data = adjustedMap[p.key];
+                  const isNext = isToday && p.key === nextKey;
+                  const isPast = isToday && Number.isFinite(data.min) && data.min * 60 <= nowSec;
+                  const reminded = !!settings.reminders[p.key];
+                  return (
+                    <div
+                      key={p.key}
+                      className={`flex items-center justify-between px-4 py-3.5 rounded-2xl border transition-all ${
+                        isNext
+                          ? 'border-2 border-navy-900 dark:border-peach-400 bg-white dark:bg-white/[0.06] shadow-sm'
+                          : isPast
+                          ? 'border-slate-100 dark:border-white/10 opacity-55'
+                          : 'border-slate-100 dark:border-white/15 bg-white dark:bg-white/[0.03]'
+                      }`}
+                    >
+                      <div>
+                        <div className={`text-sm ${isNext ? 'font-bold' : 'font-semibold'}`}>{p.label}</div>
+                        <div className={`text-xs font-mono ${isNext ? 'text-peach-500 dark:text-peach-400 font-semibold' : 'opacity-60'}`}>
+                          {data.str} {isNext ? `• -${countdown}` : ''}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() =>
+                          setSettings((s) => ({
+                            ...s,
+                            reminders: { ...s.reminders, [p.key]: !s.reminders[p.key] },
+                          }))
+                        }
+                        className={`p-2 rounded-xl cursor-pointer ${
+                          reminded ? 'bg-slate-100 dark:bg-peach-400/15 text-navy-900 dark:text-peach-400' : 'opacity-40'
+                        }`}
+                      >
+                        {reminded ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="text-[10px] opacity-55 flex justify-between pt-2 border-t border-slate-100 dark:border-white/5">
+                <span>{source}</span>
+                <span>Tema: {settings.themeMode}</span>
+              </div>
+            </div>
+          )}
+
+          {tab === 'kiblat' && (
+            <QiblaCompass
+              cityLabel={settings.city.name}
+              initialLat={settings.city.lat ?? -6.5971}
+              initialLon={settings.city.lon ?? 106.806}
+            />
+          )}
+
+          {tab === 'tracker' && <TrackerView tracker={tracker} onToggle={handleToggleTracker} />}
+
+          {tab === 'pengaturan' && (
+            <div className="space-y-4 text-xs">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight">Pengaturan</h2>
+                <p className="opacity-70 mt-1">Sesuaikan biar makin enakeun dipakainya</p>
+              </div>
+              <div className="rounded-2xl border border-slate-200 dark:border-white/10 p-4 space-y-4">
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="font-semibold">Tampilkan Imsak & Dhuha</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.showExtras}
+                    onChange={(e) => setSettings((s) => ({ ...s, showExtras: e.target.checked }))}
+                    className="w-4 h-4 accent-navy-900 dark:accent-peach-400"
+                  />
+                </label>
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold">Koreksi Offset Menit</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setSettings((s) => ({ ...s, offsetMinutes: Math.max(-30, s.offsetMinutes - 1) }))}
+                      className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-white/10 font-bold cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <span className="w-10 text-center font-mono font-bold">{settings.offsetMinutes}m</span>
+                    <button
+                      onClick={() => setSettings((s) => ({ ...s, offsetMinutes: Math.min(30, s.offsetMinutes + 1) }))}
+                      className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-white/10 font-bold cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+                <button
+                  onClick={playChime}
+                  className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-white/10 font-semibold cursor-pointer"
+                >
+                  Tes Suara Pengingat
+                </button>
+                <button
+                  onClick={handleShare}
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Share2 className="w-4 h-4" /> {shareLabel}
+                </button>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* BOTTOM NAV MOBILE */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-navy-950/95 backdrop-blur-md border-t border-slate-200 dark:border-white/10 px-2 py-2 grid grid-cols-4 gap-1">
+        {(
+          [
+            ['jadwal', 'Jadwal', Clock],
+            ['kiblat', 'Kiblat', Compass],
+            ['tracker', 'Tracker', CheckCircle2],
+            ['pengaturan', 'Setelan', Settings],
+          ] as const
+        ).map(([id, label, Icon]) => (
+          <button
+            key={id}
+            onClick={() => setTab(id)}
+            className={`flex flex-col items-center py-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
+              tab === id ? 'text-navy-900 dark:text-peach-400' : 'text-slate-400'
+            }`}
+          >
+            <Icon className="w-5 h-5 mb-0.5" />
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <CityModal
+        open={cityOpen}
+        selectedCityId={settings.city.id}
+        onSelect={(city) => setSettings((s) => ({ ...s, city }))}
+        onClose={() => setCityOpen(false)}
+      />
+    </div>
+  );
+}
+
+export default App;
