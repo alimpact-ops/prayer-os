@@ -1,3 +1,5 @@
+let adzanAudio: HTMLAudioElement | null = null;
+
 export function playChime(): void {
   try {
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -19,5 +21,35 @@ export function playChime(): void {
     });
   } catch {
     // Ignore audio context restriction errors
+  }
+}
+
+export function playAdzan(): void {
+  stopAdzan();
+  try {
+    adzanAudio = new Audio('/adzan.mp3');
+    adzanAudio.volume = 0.85;
+    adzanAudio.play().catch(() => {
+      // Jika file /adzan.mp3 belum ada atau diblokir autoplay, fallback ke chime
+      playChime();
+    });
+  } catch {
+    playChime();
+  }
+}
+
+export function stopAdzan(): void {
+  if (adzanAudio) {
+    adzanAudio.pause();
+    adzanAudio.currentTime = 0;
+    adzanAudio = null;
+  }
+}
+
+export function playReminderSound(type: 'adzan' | 'chime' = 'adzan'): void {
+  if (type === 'adzan') {
+    playAdzan();
+  } else {
+    playChime();
   }
 }

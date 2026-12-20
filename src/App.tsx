@@ -4,7 +4,7 @@ import {
   Clock, Compass, MapPin, Moon, RefreshCw, Settings, Share2, Sun,
 } from 'lucide-react';
 import { fetchScheduleForDate, fetchWeatherForCoords } from './core/api';
-import { playChime } from './core/audio';
+import { playReminderSound, stopAdzan } from './core/audio';
 import { ALL_PRAYERS, CORE_PRAYERS, DEFAULT_CITY } from './core/cities';
 import { APP_NAME, getGreetingByPhase, getPreAlertCopy, getShareMessage, PRAYER_ALERT_COPY } from './core/copy';
 import { formatDateKey, getHijriString, hhmmToMin, isSameDay, minToHHMM, startOfDay } from './core/time';
@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   themeMode: 'auto',
   showExtras: false,
   soundEnabled: true,
+  soundType: 'adzan',
   offsetMinutes: 0,
   preAlertMinutes: 5,
   reminders: { imsak: false, subuh: true, terbit: false, dhuha: false, dzuhur: true, ashar: true, maghrib: true, isya: true },
@@ -144,7 +145,7 @@ export function App() {
   useEffect(() => {
     if (!isPreAlert || !nextKey || !settings.reminders[nextKey]) return;
     if (preAlertDiffSec === settings.preAlertMinutes * 60) {
-      if (settings.soundEnabled) playChime();
+      if (settings.soundEnabled) playReminderSound(settings.soundType);
       if ('Notification' in window && Notification.permission === 'granted') {
         new Notification(`${preAlertMinsLeft} menit menuju ${nextKey.toUpperCase()}`, {
           body: getPreAlertCopy(nextKey, preAlertMinsLeft),
@@ -157,7 +158,7 @@ export function App() {
     if (!isToday || !nextKey || !settings.reminders[nextKey]) return;
     const nowHHMM = `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
     if (adjustedMap[nextKey].str === nowHHMM && now.getSeconds() === 0) {
-      if (settings.soundEnabled) playChime();
+      if (settings.soundEnabled) playReminderSound(settings.soundType);
       if ('Notification' in window && Notification.permission === 'granted') {
         new Notification(`Waktu ${nextKey.toUpperCase()} tiba!`, {
           body: PRAYER_ALERT_COPY[nextKey],
@@ -462,12 +463,38 @@ export function App() {
                     </button>
                   </div>
                 </div>
-                <button
-                  onClick={playChime}
-                  className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-white/10 font-semibold cursor-pointer"
-                >
-                  Tes Suara Pengingat
-                </button>
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold">Jenis Suara Adzan</span>
+                  <div className="flex items-center gap-1">
+                    {(['adzan', 'chime'] as const).map((st) => (
+                      <button
+                        key={st}
+                        onClick={() => setSettings((s) => ({ ...s, soundType: st }))}
+                        className={`px-3 py-1 rounded-lg text-[11px] font-bold capitalize cursor-pointer ${
+                          settings.soundType === st
+                            ? 'bg-navy-900 dark:bg-peach-400 text-white dark:text-navy-950'
+                            : 'bg-slate-100 dark:bg-white/10'
+                        }`}
+                      >
+                        {st}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => playReminderSound(settings.soundType)}
+                    className="py-2.5 rounded-xl bg-slate-100 dark:bg-white/10 font-semibold cursor-pointer"
+                  >
+                    Tes {settings.soundType === 'adzan' ? 'Adzan' : 'Chime'}
+                  </button>
+                  <button
+                    onClick={stopAdzan}
+                    className="py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 font-semibold cursor-pointer"
+                  >
+                    Stop Suara
+                  </button>
+                </div>
                 <button
                   onClick={handleShare}
                   className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-2 cursor-pointer"
