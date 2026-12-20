@@ -12,6 +12,7 @@ import { formatDateKey, getHijriString, hhmmToMin, isSameDay, minToHHMM, startOf
 import { CityModal } from './components/CityModal';
 import { QiblaCompass } from './components/QiblaCompass';
 import { RadialDial } from './components/RadialDial';
+import { PrayerLockScreen } from './components/PrayerLockScreen';
 import { TrackerView } from './components/TrackerView';
 import type { AppSettings, PrayerKey, PrayerSchedule, TabName, TrackerData, WeatherInfo } from './types/prayer';
 
@@ -67,6 +68,8 @@ export function App() {
   const [weather, setWeather] = useState<WeatherInfo | null>(null);
   const [loading, setLoading] = useState(false);
   const [cityOpen, setCityOpen] = useState(false);
+  const [lockPreview, setLockPreview] = useState(false);
+  const [lockDismissedKey, setLockDismissedKey] = useState('');
   const [shareLabel, setShareLabel] = useState('Bagikan ke Grup WA');
 
   useEffect(() => {
@@ -581,7 +584,13 @@ export function App() {
                     Stop Suara
                   </button>
                 </div>
-                <button
+                              <button
+                onClick={() => setLockPreview(true)}
+                className="w-full py-2.5 px-3 rounded-xl bg-navy-900 dark:bg-peach-400 text-white dark:text-navy-950 font-semibold text-xs cursor-pointer"
+              >
+                Pratinjau Mode Lock Screen (5 Menit)
+              </button>
+<button
                   onClick={handleShare}
                   className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 >
@@ -622,6 +631,43 @@ export function App() {
         onSelect={(city) => setSettings((s) => ({ ...s, city }))}
         onClose={() => setCityOpen(false)}
       />
+      {/* Mode Lock Screen Dinamis (Otomatis 5 menit sebelum waktu shalat / Pratinjau) */}
+      {/* Mode Lock Screen Dinamis (Otomatis 5 menit sebelum waktu shalat / Pratinjau) */}
+      {(() => {
+        const lockTodayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const lockClock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const lockDiffSec = (() => {
+          if (!countdown || !countdown.includes(':')) return 9999;
+          const parts = countdown.split(':').map(Number);
+          return (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
+        })();
+        const shouldShow =
+          lockPreview ||
+          (isToday &&
+            nextKey &&
+            lockDiffSec > 0 &&
+            lockDiffSec <= 300 &&
+            lockDismissedKey !== `${lockTodayKey}_${nextKey}`);
+
+        if (!shouldShow) return null;
+        return (
+          <PrayerLockScreen
+            appName={APP_NAME}
+            cityName={settings.city.name}
+            weather={weather}
+            prayerLabel={nextLabel || 'Shalat'}
+            prayerTime={nextKey ? (schedule?.[nextKey] || '--:--') : '--:--'}
+            countdownStr={countdown && countdown.includes(':') ? countdown : '04:59'}
+            liveClock={lockClock}
+            progress={progress}
+            isDark={isDark}
+            onDismiss={() => {
+              setLockPreview(false);
+              if (nextKey) setLockDismissedKey(`${lockTodayKey}_${nextKey}`);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }
