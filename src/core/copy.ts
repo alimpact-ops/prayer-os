@@ -28,3 +28,8 @@ export const PRAYER_ALERT_COPY: Record<PrayerKey, string> = {
 export function getShareMessage(): string {
   return `Kuyy pakai ${APP_NAME} — pengingat shalat Kemenag RI, kompas kiblat & tracker harian yang enakeun!`;
 }
+
+export function getPreAlertCopy(label: string, minsLeft: number): string {
+  if (minsLeft <= 1) return `Dikit lagi ${label} nih a, buru ke masjid/ambil wudhu!`;
+  return `${minsLeft} menit lagi ${label} a, siap-siap istiranjat dulu!`;
+}

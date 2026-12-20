@@ -6,7 +6,7 @@ import {
 import { fetchScheduleForDate, fetchWeatherForCoords } from './core/api';
 import { playChime } from './core/audio';
 import { ALL_PRAYERS, CORE_PRAYERS, DEFAULT_CITY } from './core/cities';
-import { APP_NAME, getGreetingByPhase, getShareMessage } from './core/copy';
+import { APP_NAME, getGreetingByPhase, getPreAlertCopy, getShareMessage, PRAYER_ALERT_COPY } from './core/copy';
 import { formatDateKey, getHijriString, hhmmToMin, isSameDay, minToHHMM, startOfDay } from './core/time';
 import { CityModal } from './components/CityModal';
 import { QiblaCompass } from './components/QiblaCompass';
@@ -23,6 +23,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   showExtras: false,
   soundEnabled: true,
   offsetMinutes: 0,
+  preAlertMinutes: 5,
   reminders: { imsak: false, subuh: true, terbit: false, dhuha: false, dzuhur: true, ashar: true, maghrib: true, isya: true },
 };
 
@@ -128,6 +129,42 @@ export function App() {
       }
     }
   }
+
+  const preAlertDiffSec =
+    isToday && nextKey && Number.isFinite(adjustedMap[nextKey].min)
+      ? adjustedMap[nextKey].min * 60 - nowSec
+      : Infinity;
+  const isPreAlert =
+    settings.preAlertMinutes > 0 &&
+    nextKey !== null &&
+    preAlertDiffSec > 0 &&
+    preAlertDiffSec <= settings.preAlertMinutes * 60;
+  const preAlertMinsLeft = Math.max(1, Math.ceil(preAlertDiffSec / 60));
+
+  useEffect(() => {
+    if (!isPreAlert || !nextKey || !settings.reminders[nextKey]) return;
+    if (preAlertDiffSec === settings.preAlertMinutes * 60) {
+      if (settings.soundEnabled) playChime();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(`${preAlertMinsLeft} menit menuju ${nextKey.toUpperCase()}`, {
+          body: getPreAlertCopy(nextKey, preAlertMinsLeft),
+        });
+      }
+    }
+  }, [preAlertDiffSec, isPreAlert, nextKey]);
+
+  useEffect(() => {
+    if (!isToday || !nextKey || !settings.reminders[nextKey]) return;
+    const nowHHMM = `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    if (adjustedMap[nextKey].str === nowHHMM && now.getSeconds() === 0) {
+      if (settings.soundEnabled) playChime();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(`Waktu ${nextKey.toUpperCase()} tiba!`, {
+          body: PRAYER_ALERT_COPY[nextKey],
+        });
+      }
+    }
+  }, [hour, min, now.getSeconds()]);
 
   const mSubuh = adjustedMap.subuh.min;
   const mIsya = adjustedMap.isya.min;
@@ -271,6 +308,21 @@ export function App() {
         <main className="relative z-20 -mt-5 md:mt-0 flex-1 bg-white dark:bg-navy-900 rounded-t-[28px] md:rounded-3xl md:shadow-xl p-6 pb-24 md:pb-6 flex flex-col">
           {tab === 'jadwal' && (
             <div className="space-y-4">
+              {isPreAlert && nextKey && (
+                <div className="rounded-2xl border-2 border-peach-500 bg-peach-400/15 dark:bg-peach-400/10 px-4 py-3 flex items-center justify-between gap-3 animate-pulse">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-peach-500 dark:text-peach-400">
+                      Siap-siap {nextKey}
+                    </div>
+                    <div className="text-xs font-semibold truncate">
+                      {getPreAlertCopy(nextKey, preAlertMinsLeft)}
+                    </div>
+                  </div>
+                  <div className="font-mono font-extrabold text-lg text-navy-900 dark:text-peach-400 shrink-0">
+                    {countdown.slice(3)}
+                  </div>
+                </div>
+              )}
               <div className="text-center">
                 <button
                   onClick={() => setViewDate(startOfDay(new Date()))}
@@ -374,6 +426,24 @@ export function App() {
                     className="w-4 h-4 accent-navy-900 dark:accent-peach-400"
                   />
                 </label>
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold">Pengingat Sebelum Waktu</span>
+                  <div className="flex items-center gap-1">
+                    {[0, 5, 10, 15].map((m) => (
+                      <button
+                        key={m}
+                        onClick={() => setSettings((s) => ({ ...s, preAlertMinutes: m }))}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                          settings.preAlertMinutes === m
+                            ? 'bg-navy-900 dark:bg-peach-400 text-white dark:text-navy-950'
+                            : 'bg-slate-100 dark:bg-white/10'
+                        }`}
+                      >
+                        {m === 0 ? 'Mati' : `${m}m`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="flex items-center justify-between">
                   <span className="font-semibold">Koreksi Offset Menit</span>
                   <div className="flex items-center gap-2">
