@@ -37,6 +37,7 @@ export interface AppSettings {
   showExtras: boolean;
   soundEnabled: boolean;
   soundType: 'adzan' | 'chime';
+  autoLocation: boolean;
   offsetMinutes: number;
   preAlertMinutes: number;
   reminders: Record<PrayerKey, boolean>;

@@ -141,3 +141,17 @@ export async function fetchWeatherForCoords(lat: number, lon: number): Promise<W
   }
   return null;
 }
+
+export async function reverseGeocodeCity(lat: number, lon: number): Promise<string | null> {
+  try {
+    const json = await fetchWithTimeout(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=id`,
+      7000
+    );
+    const raw = json?.city || json?.locality || json?.principalSubdivision;
+    if (!raw) return null;
+    return String(raw).replace(/^(Kota|Kabupaten|Kab\.)\s+/i, '').trim();
+  } catch {
+    return null;
+  }
+}

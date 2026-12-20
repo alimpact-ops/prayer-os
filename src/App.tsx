@@ -3,7 +3,7 @@ import {
   Bell, BellOff, CheckCircle2, ChevronLeft, ChevronRight,
   Clock, Compass, MapPin, Moon, RefreshCw, Settings, Share2, Sun, Sunrise, Sunset, CloudSun,
 } from 'lucide-react';
-import { fetchScheduleForDate, fetchWeatherForCoords } from './core/api';
+import { fetchScheduleForDate, fetchWeatherForCoords, reverseGeocodeCity, searchCitiesApi } from './core/api';
 import { playReminderSound, stopAdzan } from './core/audio';
 import { ALL_PRAYERS, CORE_PRAYERS, DEFAULT_CITY } from './core/cities';
 import { APP_NAME, getGreetingByPhase, getPreAlertCopy, getShareMessage, PRAYER_ALERT_COPY } from './core/copy';
@@ -23,6 +23,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   showExtras: false,
   soundEnabled: true,
   soundType: 'adzan',
+  autoLocation: true,
   offsetMinutes: 0,
   preAlertMinutes: 5,
   reminders: { imsak: false, subuh: true, terbit: false, dhuha: false, dzuhur: true, ashar: true, maghrib: true, isya: true },
@@ -105,6 +106,36 @@ export function App() {
   useEffect(() => {
     loadSchedule(false);
   }, [settings.city.id, viewDate.getTime()]);
+
+  // Auto-detect GPS saat app dibuka (kalau diizinkan)
+  useEffect(() => {
+    if (!settings.autoLocation || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        const cityName = await reverseGeocodeCity(latitude, longitude);
+        if (!cityName) return;
+        try {
+          const matches = await searchCitiesApi(cityName);
+          if (matches.length > 0) {
+            const best = matches[0];
+            if (best.id !== settings.city.id) {
+              setSettings((s) => ({
+                ...s,
+                city: { ...best, lat: latitude, lon: longitude },
+              }));
+            }
+          }
+        } catch {
+          // Abaikan jika API cari kota gagal
+        }
+      },
+      () => {
+        // Jika izin GPS ditolak, tetap pakai kota terakhir
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 10 * 60 * 1000 }
+    );
+  }, [settings.autoLocation]);
 
   useEffect(() => {
     const lat = settings.city.lat ?? -6.5971;
@@ -451,6 +482,15 @@ export function App() {
                 <p className="opacity-70 mt-1">Sesuaikan biar makin enakeun dipakainya</p>
               </div>
               <div className="rounded-2xl border border-slate-200 dark:border-white/10 p-4 space-y-4">
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="font-semibold">Auto-Update Lokasi (GPS)</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.autoLocation}
+                    onChange={(e) => setSettings((s) => ({ ...s, autoLocation: e.target.checked }))}
+                    className="w-4 h-4 accent-navy-900 dark:accent-peach-400"
+                  />
+                </label>
                 <label className="flex items-center justify-between cursor-pointer">
                   <span className="font-semibold">Tampilkan Imsak & Dhuha</span>
                   <input
