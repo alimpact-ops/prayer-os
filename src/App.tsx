@@ -70,6 +70,24 @@ export function App() {
   const [cityOpen, setCityOpen] = useState(false);
   const [lockPreview, setLockPreview] = useState(false);
   const [lockDismissedKey, setLockDismissedKey] = useState('');
+  const [wakeTick, setWakeTick] = useState(0);
+
+  // Re-evaluasi jendela 5 menit saat layar HP bangun / aplikasi kembali aktif
+  useEffect(() => {
+    const syncOnWake = () => {
+      if (document.visibilityState === 'visible') {
+        setWakeTick((t) => t + 1);
+      }
+    };
+    document.addEventListener('visibilitychange', syncOnWake);
+    window.addEventListener('focus', syncOnWake);
+    window.addEventListener('pageshow', syncOnWake);
+    return () => {
+      document.removeEventListener('visibilitychange', syncOnWake);
+      window.removeEventListener('focus', syncOnWake);
+      window.removeEventListener('pageshow', syncOnWake);
+    };
+  }, []);
   const [shareLabel, setShareLabel] = useState('Bagikan ke Grup WA');
 
   useEffect(() => {
@@ -634,6 +652,7 @@ export function App() {
       {/* Mode Lock Screen Dinamis (Otomatis 5 menit sebelum waktu shalat / Pratinjau) */}
       {/* Mode Lock Screen Dinamis (Otomatis 5 menit sebelum waktu shalat / Pratinjau) */}
       {(() => {
+        void wakeTick;
         const lockTodayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         const lockClock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
         const lockDiffSec = (() => {
