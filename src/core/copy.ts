@@ -10,7 +10,7 @@ export function getGreetingByPhase(hour: number, min: number): string {
   if (hour >= 11 && hour < 15) return 'Minding mulu, Dzuhur dulu a!';
   if (hour >= 15 && hour < 18) return 'Sore nih, Ashar dulu baru lanjut nongki';
   if (hour >= 18 && hour < 19) return 'Maghrib tiba, patut langsung wudhu!';
-  if (hour >= 19 && hour < 23) return 'Isya dulu a, jangan cuma parteeh aja';
+  if (hour >= 19 && hour < 23) return 'Isya dulu a, abis itu baru nyari dundit!';
   return 'Waktunya istiranjat, jangan begadang wae';
 }
 

@@ -1,9 +1,10 @@
-const CACHE_NAME = 'shalat-sih-v1';
+const CACHE_NAME = 'shalat-sih-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/icon.svg',
+  '/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -25,12 +26,12 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Biarkan API eksternal selalu network-first (fallback ke cache lokal di app)
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const fetchPromise = fetch(request)
+  // Network-first untuk HTML agar update UI selalu langsung tampil
+  if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
+    event.respondWith(
+      fetch(request)
         .then((res) => {
           if (res && res.status === 200) {
             const clone = res.clone();
@@ -38,8 +39,12 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => cached || caches.match('/'));
-      return cached || fetchPromise;
-    })
+        .catch(() => caches.match(request).then((c) => c || caches.match('/')))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request).then((cached) => cached || fetch(request))
   );
 });
