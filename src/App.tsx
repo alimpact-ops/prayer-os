@@ -594,7 +594,7 @@ export function App() {
       </div>
 
       {/* BOTTOM NAV MOBILE */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-navy-950/95 backdrop-blur-md border-t border-slate-200 dark:border-white/10 px-2 py-2 grid grid-cols-4 gap-1">
+      <nav className="sticky bottom-0 z-30 mt-auto bg-white/95 dark:bg-navy-950/95 backdrop-blur-md border-t border-slate-200 dark:border-white/10 px-2 py-2 grid grid-cols-4 gap-1">
         {(
           [
             ['jadwal', 'Jadwal', Clock],
