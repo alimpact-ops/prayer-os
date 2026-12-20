@@ -27,10 +27,10 @@ export function playChime(): void {
 export function playAdzan(): void {
   stopAdzan();
   try {
-    adzanAudio = new Audio('/adzan.mp3');
+    adzanAudio = new Audio('/Adzan-Bosnia.mp3');
     adzanAudio.volume = 0.85;
     adzanAudio.play().catch(() => {
-      // Jika file /adzan.mp3 belum ada atau diblokir autoplay, fallback ke chime
+      // Jika file /Adzan-Bosnia.mp3 belum ada atau diblokir autoplay, fallback ke chime
       playChime();
     });
   } catch {
