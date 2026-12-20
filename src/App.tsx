@@ -279,7 +279,7 @@ export function App() {
               aria-hidden="true"
               className="w-full h-full object-cover scale-110 blur-[4px] opacity-80 dark:opacity-70 transition-all duration-700"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-white/25 via-white/10 to-white/50 dark:from-navy-950/35 dark:via-navy-900/20 dark:to-navy-900/70" />
+            <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/60 to-white/85 dark:from-navy-950/75 dark:via-navy-950/60 dark:to-navy-950/85" />
           </div>
 
 <div className="relative z-10 text-center mb-3 pt-1">
@@ -655,8 +655,8 @@ export function App() {
             appName={APP_NAME}
             cityName={settings.city.name}
             weather={weather}
-            prayerLabel={nextLabel || 'Shalat'}
-            prayerTime={nextKey ? (schedule?.[nextKey] || '--:--') : '--:--'}
+            prayerLabel={nextKey ? nextLabel : 'Subuh'}
+            prayerTime={nextKey ? (schedule?.[nextKey] || '--:--') : (schedule?.subuh || '04:12')}
             countdownStr={countdown && countdown.includes(':') ? countdown : '04:59'}
             liveClock={lockClock}
             progress={progress}
