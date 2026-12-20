@@ -3,6 +3,7 @@ import {
   Bell, BellOff, CheckCircle2, ChevronLeft, ChevronRight,
   Clock, Compass, MapPin, Moon, RefreshCw, Settings, Share2, Sun, Sunrise, Sunset, CloudSun,
 } from 'lucide-react';
+import { getRegionLandscapeUrl } from './core/landscapes';
 import { fetchScheduleForDate, fetchWeatherForCoords, reverseGeocodeCity, searchCitiesApi } from './core/api';
 import { playReminderSound, stopAdzan } from './core/audio';
 import { ALL_PRAYERS, CORE_PRAYERS, DEFAULT_CITY } from './core/cities';
@@ -267,7 +268,18 @@ export function App() {
             </div>
           )}
 
-          <div className="relative z-10 text-center mb-3 pt-1">
+                    {/* Background Landscape Daerah (Blurred) */}
+          <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+            <img
+              src={getRegionLandscapeUrl(settings.city.name)}
+              alt=""
+              aria-hidden="true"
+              className="w-full h-full object-cover scale-110 blur-[4px] opacity-80 dark:opacity-70 transition-all duration-700"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-white/25 via-white/10 to-white/50 dark:from-navy-950/35 dark:via-navy-900/20 dark:to-navy-900/70" />
+          </div>
+
+<div className="relative z-10 text-center mb-3 pt-1">
             <div>
               <h1 className="font-display text-[32px] font-bold tracking-wide leading-none text-center">{APP_NAME}</h1>
               <p className="text-center text-xs font-medium opacity-80 mt-2">{getGreetingByPhase(hour, min)}</p>

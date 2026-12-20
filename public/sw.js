@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shalat-sih-v11';
+const CACHE_NAME = 'shalat-sih-v12';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
