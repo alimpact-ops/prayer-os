@@ -273,26 +273,25 @@ export function App() {
               <p className="text-center text-xs font-medium opacity-80 mt-2">{getGreetingByPhase(hour, min)}</p>
               </div>
 
-            <div className="absolute right-0 top-0 flex items-center gap-1.5">
-              <button
-                onClick={() =>
-                  setSettings((s) => ({
-                    ...s,
-                    themeMode: s.themeMode === 'auto' ? 'light' : s.themeMode === 'light' ? 'dark' : 'auto',
-                  }))
-                }
-                title={`Tema: ${settings.themeMode}`}
-                className="p-2 rounded-full bg-white/60 dark:bg-white/10 cursor-pointer"
-              >
-                {isDark ? <Moon className="w-4 h-4 text-peach-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
-              </button>
-              <button
-                onClick={() => loadSchedule(true)}
-                className="p-2 rounded-full bg-white/60 dark:bg-white/10 cursor-pointer"
-              >
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              </button>
-            </div>
+            <button
+              onClick={() =>
+                setSettings((s) => ({
+                  ...s,
+                  themeMode: s.themeMode === 'auto' ? 'light' : s.themeMode === 'light' ? 'dark' : 'auto',
+                }))
+              }
+              title={`Tema: ${settings.themeMode}`}
+              className="absolute left-0 top-0 p-2 rounded-full bg-white/60 dark:bg-white/10 cursor-pointer"
+            >
+              {isDark ? <Moon className="w-4 h-4 text-peach-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
+            </button>
+            <button
+              onClick={() => loadSchedule(true)}
+              title="Perbarui Jadwal"
+              className="absolute right-0 top-0 p-2 rounded-full bg-white/60 dark:bg-white/10 cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
           </div>
 
           <div className="relative z-10 mt-6">
