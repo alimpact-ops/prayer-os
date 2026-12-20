@@ -1,0 +1,18 @@
+{
+  "name": "Shalat Sih",
+  "short_name": "Shalat Sih",
+  "description": "Pengingat shalat Kemenag RI, kompas kiblat & tracker harian yang enakeun",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0C213D",
+  "theme_color": "#0C213D",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
