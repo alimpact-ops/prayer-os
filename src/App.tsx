@@ -267,13 +267,13 @@ export function App() {
             </div>
           )}
 
-          <div className="relative z-10 flex items-start justify-between gap-2 mb-4">
+          <div className="relative z-10 text-center mb-3 pt-1">
             <div>
               <h1 className="font-display text-[32px] font-bold tracking-wide leading-none text-center">{APP_NAME}</h1>
               <p className="text-center text-xs font-medium opacity-80 mt-2">{getGreetingByPhase(hour, min)}</p>
               </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="absolute right-0 top-0 flex items-center gap-1.5">
               <button
                 onClick={() =>
                   setSettings((s) => ({
